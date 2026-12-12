@@ -7,7 +7,7 @@ on:
       - 'xnuloader/**'
       - '.github/workflows/r8s-diag.yml'
   workflow_run:
-    workflows: ["r8s-firmware"]
+    workflows: ["S20 FE UEFI loader"]
     types:
       - completed
 
@@ -27,7 +27,7 @@ jobs:
         if: github.event_name == 'workflow_run'
         uses: actions/download-artifact@v4
         with:
-          name: r8s-firmware
+          name: Mu-r8s.img
           path: inputs/r8s
           github-token: ${{ secrets.GITHUB_TOKEN }}
           run-id: ${{ github.event.workflow_run.id }}
