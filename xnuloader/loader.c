@@ -4933,6 +4933,25 @@ menu_flush(void)
 	clean_dcache(SCREEN.base, SCREEN.base + (uint64_t)SCREEN.stride * SCREEN.height);
 }
 
+#ifdef DIAG_MARKERS
+static void
+diag_mark(unsigned corner, uint32_t rgb, const char *what)
+{
+	int s = (int)(SCREEN.height / 8);
+	int x = (corner & 1u) ? (int)SCREEN.width - s : 0;
+	int y = (corner & 2u) ? (int)SCREEN.height - s : 0;
+
+	print("diag: %s\n", what);
+	if (SCREEN.base != 0 && SCREEN.width != 0 && SCREEN.height != 0) {
+		menu_fill(x, y, s, s, rgb, 0);
+		menu_flush();
+	}
+	flush_log();
+}
+#else
+#define diag_mark(corner, rgb, what) ((void)0)
+#endif
+
 /*
  * The boot screen for people who just use the phone (A, 2026-11-15): no text and no menu, only iOS's own boot logo
  * (ProgressUI apple-logo@3x, white on black, centered, the size it has once iOS runs) from the moment the loader
@@ -6711,36 +6730,46 @@ efi_main(efi_handle image, efi_system_table *st)
 			ramfb_phone_screen();
 		print("display %d x %d at %x\n", (uint64_t)SCREEN.width, (uint64_t)SCREEN.height, SCREEN.base);
 	}
+	diag_mark(0, 0x00ff0000, "gop");
 	print("platform %s\n", PLAT->name);
+	diag_mark(1, PLAT == &platform_y2s ? 0x0000ff00 : 0x00ff0000, "platform");
 	if (PLAT == &platform_y2s && SCREEN.base != 0) {
 		boot_logo();
+		diag_mark(0, 0x0000ff00, "after logo");
 	}
 #ifdef CELLULAR_PREFLIGHT_ONLY
 	return cellular_memory_preflight();
 #endif
 #ifdef CELLULAR_RESERVE_CP
 	if (PLAT == &platform_y2s) {
+		diag_mark(1, 0x00ffff00, "cellular enter");
 		if (reserve_cellular_memory()) {
 			print("cellular reservation: retained for iOS; modem stays off\n");
 		} else {
 			print("cellular reservation: failed; restoring original ownership; modem unavailable\n");
 			release_cellular_memory();
 		}
+		diag_mark(1, 0x0000ffff, "cellular done");
 	}
 #endif
 	if (PLAT == &platform_y2s) {
+		diag_mark(2, 0x00ff00ff, "calliope enter");
 		y2s_calliope_stop();
+		diag_mark(2, 0x000000ff, "calliope done");
 	}
 
 	install_exception_hook();
 	wdt_arm();
+	diag_mark(3, 0x00ffffff, "download enter");
 	if (!reserve_download_buffer()) {
 		print("download buffer: no safe staging memory; loader holds without booting\n");
 		for (;;) { BS->stall(1000000); wdt_pet(); }
 	}
+	diag_mark(3, 0x0000ff00, "download done");
 	report_cellular_memory();
 
 	int have_payload = parse_payload(&pi, 0);
+	diag_mark(0, 0x00ffff00, "payload parsed");
 	for (const char *c = have_payload && pi.cmdline ? pi.cmdline : ""; *c; c++) {
 		if (starts_with(c, "bootui=0") && (c == pi.cmdline || c[-1] == ' ')) {
 			bootui = 0;
@@ -6754,10 +6783,12 @@ efi_main(efi_handle image, efi_system_table *st)
 	if (PLAT != &platform_y2s) {
 		screen_quiet = 0;       /* (QEMU and the rest: as before) */
 	}
+	diag_mark(3, 0x0000ffff, "usb enter");
 	if (have_payload && pi.usb_mode && usb_start()) {
 		flush_log();
 		usb_command_loop();
 	}
+	diag_mark(3, 0x00ffff00, "usb/menu done");
 
 	/* y2s: the boot menu (Boot iOS by itself after 3 s, Log access over USB, Download Mode) */
 	if (have_payload && PLAT == &platform_y2s && SCREEN.base != 0 && !pi.usb_mode) {
