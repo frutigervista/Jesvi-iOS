@@ -74,7 +74,10 @@ read-only `dd` and its geometry/checksums verified on the host).
 
 Storage, bootloader and RAM are now measured on this phone. What still blocks support:
 
-- A Mu-Silicium **r8sPkg** UEFI build (none exists in the tree yet) and its real FD base.
+- A Mu-Silicium **r8sPkg** UEFI build. The package is scaffolded in
+  `devices/exynos990/y2s/legacy/uefi-y2s/Platforms/Samsung/r8sPkg` (1080x2400, 6 GB
+  MemoryMapLib, `Resources/Configs/r8s.toml`) but has not been compiled or booted, and its
+  real FD base / s-boot EL2 code slots still need a serial-log check.
 - An iOS image layout (draft in `device.json`/`ROOT_SUPER_LEN`: system window `0x171200000`,
   loader log at `SUPER_TAIL_START` `0x214b00000`) to confirm once a kernel/system.apfs exists.
 - Per-driver bring-up evidence (serial log with `EXIT=0`) before any status change.
@@ -82,6 +85,32 @@ Storage, bootloader and RAM are now measured on this phone. What still blocks su
   BCM4775 hub, MAX77705 haptic, CS35L40 amps) and the Goodix GW9558 optical fingerprint.
 - Note: this unit reports `ro.boot.verifiedbootstate=orange` and `warranty_bit=1` (Knox
   already tripped by the earlier Linux port), so the restore/OTA path is non-stock.
+
+## UEFI scaffold (r8sPkg)
+
+`r8sPkg` is derived from `x1sltePkg` with the r8s 6 GB memory map (see
+`Platforms/Samsung/r8sPkg/Library/MemoryMapLib/MemoryMapLib.c`) and a 1080x2400
+framebuffer. Build it from upstream Mu-Silicium the same way as `y2s` (Linux arm64 is
+required; the EDK2/NuGet toolchain does not run on Fedora):
+
+```sh
+git clone https://github.com/Project-Silicium/Mu-Silicium.git <work>/Mu-Silicium
+cd <work>/Mu-Silicium
+git submodule update --init --depth 1
+overlay=<checkout>/devices/exynos990/y2s/legacy/uefi-y2s
+cp -R "$overlay/Platforms/Samsung/r8sPkg" Platforms/Samsung/
+cp "$overlay/Resources/Configs/r8s.toml" Resources/Configs/
+cp <checkout>/inputs/r8s/stock-boot-dtb.img Resources/DTBs/r8s.dtb
+cp "$overlay/BootManagerLib/XnuLoader."{c,h} Silicon/Silicium/SiliciumPkg/Library/BootManagerLib/
+git apply "$overlay/r8s.patch"
+python3 build_uefi.py -d r8s -r RELEASE
+```
+
+This produces `Build/r8sPkg/RELEASE_CLANGPDB/FV/SILICIUM_UEFI.fd` and `Mu-r8s.img`, which
+`xnu/mkxnuimg.py` finds through `UEFI_TARGET=r8s`. `r8s.patch` is the generic XNU-loader
+hook (identical to `y2s.patch`). The package is not verified: the s-boot EL2 code slots and
+splash size are assumptions, and the entire thing needs a serial log plus display/touch
+bring-up before any status change.
 
 ## Measurement checklist
 
