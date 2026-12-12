@@ -1,5 +1,5 @@
 name: r8s-diagnostic-image
-on:
+'on':
   workflow_dispatch:
   workflow_run:
     workflows: ["S20 FE UEFI loader"]
