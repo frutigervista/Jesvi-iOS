@@ -62,9 +62,13 @@ read-only `dd` and its geometry/checksums verified on the host).
   116,259,794,944 B (`/dev/block/sda32`, a 128 GB phone).
 - RAM measured as 6 GB (`ro.boot.ddr_size=6`, MemTotal 5,593,832 kB; `draminfo …6G`), so
   `EL2_EARLYMEM` `0x97EE00000` applies; an 8 GB unit would need its own top.
-- Boot DTB: the stock tree differs from the pinned generic Exynos 990 DTB only in the order of
-  `dp_default`/`camera_default` in the `exynos-bts` `list-scen` property (all 1915 nodes
-  equal), so the pinned DTB stays valid. Stock hashes: DTB `f0a7cd61…`, DTBH `30c57690…`.
+- Boot DTB: the firmware AP's tree differs from the pinned generic Exynos 990 DTB only in the
+  order of `dp_default`/`camera_default` in the `exynos-bts` `list-scen` property (all 1915
+  nodes equal), so the pinned DTB stays valid (stock hashes: DTB `f0a7cd61…`, DTBH
+  `30c57690…`). The table in this unit's live by-name `boot` (read 2026-12-12, 340,940 B) is
+  the pinned one — inner DTB `ffcad4d6…e22b`, DTBH `959687…c51b276` — so `r8s.conf` uses the
+  shared `inputs/r8s/stock-boot-dtbh.img`, which `tools/devices/fetch-boot-dtb.sh inputs/r8s`
+  reproduces byte-for-byte with no phone.
 
 ## What is still missing (why status stays unmaintained)
 
@@ -102,8 +106,10 @@ With the phone on stock Android, a full TWRP backup, and macOS:
    (see above). Sanitize serials.
 4. **RAM**: `cat /proc/meminfo | head`; cross-check the DT reserved-memory top. If 6 GB, the
    mainline map in `common/devices/r8s.conf` applies; if 8 GB, re-derive `EL2_EARLYMEM`.
-5. **Stock boot DTB** — already compared from the firmware `AP_*.tar.md5`: same nodes as the
-   pinned tree, only a benign `exynos-bts` `list-scen` order differs, so no re-pin is needed.
+5. **Stock boot DTB** — **done 2026-12-12**: the firmware `AP_*.tar.md5` tree differs from the
+   pinned one only in a benign `exynos-bts` `list-scen` order, and the live by-name `boot`
+   table is byte-identical to the pin (`ffca…`/`959687…`), so no re-pin is needed. Provision
+   it with `tools/devices/fetch-boot-dtb.sh inputs/r8s`.
 6. **Hardware IDs** — **confirmed in TWRP dmesg 2026-12-12**: `ea8079_r8s` panel,
    `zt_ts_device 5-0020` ZT7650 (i2c-5; FTS `5-0049` probe fails), `cnss-qca6390` Wi-Fi,
    `leds-rt8547` flash, SSP `ssp,BCM4773` hub, `max77705` + `s2mps19` PMIC/charger/haptic,
