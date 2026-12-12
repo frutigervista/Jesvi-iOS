@@ -2,7 +2,8 @@
 
 Status: **unmaintained** — no r8s build (UEFI/kernel) has booted on this phone yet, so the
 installer profile stays unfilled. Identity, partitions and chip IDs are now measured on this
-SM-G780F (G780FXXSOFYJ1) in TWRP (2026-12-12). Maintainer: wanted.
+SM-G780F (G780FXXSOFYJ1) in TWRP (2026-12-12), and the Mu-Silicium `r8sPkg` UEFI now
+compiles in CI (2026-12-12, not booted). Maintainer: wanted.
 
 This is the **Exynos 990** S20 FE (SM-G780F / SM-G780G, `r8s`). It is **not** the Snapdragon
 SM-G781 (`r8q`): that is a different SoC and cannot use the Exynos 990 base.
@@ -74,10 +75,11 @@ read-only `dd` and its geometry/checksums verified on the host).
 
 Storage, bootloader and RAM are now measured on this phone. What still blocks support:
 
-- A Mu-Silicium **r8sPkg** UEFI build. The package is scaffolded in
+- A **booted** Mu-Silicium **r8sPkg** UEFI. The package in
   `devices/exynos990/y2s/legacy/uefi-y2s/Platforms/Samsung/r8sPkg` (1080x2400, 6 GB
-  MemoryMapLib, `Resources/Configs/r8s.toml`) but has not been compiled or booted, and its
-  real FD base / s-boot EL2 code slots still need a serial-log check.
+  MemoryMapLib, `Resources/Configs/r8s.toml`) now compiles in CI (2026-12-12, see below);
+  it has not booted, and its real FD base / s-boot EL2 code slots still need a serial-log
+  check. The built `Mu-r8s.img` is provisioned locally at `inputs/r8s/Mu-r8s.img`.
 - An iOS image layout (draft in `device.json`/`ROOT_SUPER_LEN`: system window `0x171200000`,
   loader log at `SUPER_TAIL_START` `0x214b00000`) to confirm once a kernel/system.apfs exists.
 - Per-driver bring-up evidence (serial log with `EXIT=0`) before any status change.
@@ -108,9 +110,15 @@ python3 build_uefi.py -d r8s -r RELEASE
 
 This produces `Build/r8sPkg/RELEASE_CLANGPDB/FV/SILICIUM_UEFI.fd` and `Mu-r8s.img`, which
 `xnu/mkxnuimg.py` finds through `UEFI_TARGET=r8s`. `r8s.patch` is the generic XNU-loader
-hook (identical to `y2s.patch`). The package is not verified: the s-boot EL2 code slots and
-splash size are assumptions, and the entire thing needs a serial log plus display/touch
-bring-up before any status change.
+hook (identical to `y2s.patch`).
+
+The same recipe runs in CI (`.github/workflows/r8s-firmware.yml`, `ubuntu-24.04-arm`); run
+`48973090617` (2026-12-12) succeeded and produced a 2,445,312-byte `Mu-r8s.img`
+(`sha256 aca52b0c56647952c244571ce19c0731fe468c518d9ff58ba747d157bd018857`) with an empty
+0x80000 XNUP payload slot, provisioned locally as `inputs/r8s/Mu-r8s.img` (not committed;
+`inputs/` is private). This is a **build** check only: the s-boot EL2 code slots and splash
+size are still assumptions, and the image needs a serial log plus display/touch bring-up
+before any status change.
 
 ## Measurement checklist
 
