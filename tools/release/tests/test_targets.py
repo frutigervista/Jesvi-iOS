@@ -47,6 +47,20 @@ class TargetTests(unittest.TestCase):
             self.assertFalse([w for w in words if w.startswith(prefix)], prefix)
         self.assertLessEqual(len(line), targets.BOOTLINE_MAX)
 
+    def test_r8s_first_boot_line(self):
+        # The S20 FE boots the shared Exynos 990 path with only the platform drivers:
+        # r8s touch/Wi-Fi/BT/haptic/torch/camera/sensor hub are different chips and off.
+        line = targets.bootline(targets.load('r8s'))
+        self.assertEqual(sorted(line.split()),
+                         sorted((ROOT / 'devices/exynos990/r8s/r8s.cmdline').read_text().split()))
+        words = line.split()
+        for word in ('mali=1', 'metal=1', 'ufs_userdata_all=1', 'bms=1', 'island=1'):
+            self.assertIn(word, words)
+        for prefix in ('cam=', 'cam_s20', 'haptic=', 'shub=', 'torch=', 'touch_ts=',
+                       'wifi_pcie=', 'softpasscode=', 'touchid='):
+            self.assertFalse([w for w in words if w.startswith(prefix)], prefix)
+        self.assertLessEqual(len(line), targets.BOOTLINE_MAX)
+
     def test_touchid_off_without_ported_libbkdm1(self):
         import tempfile
         line = targets.bootline(targets.load('x1slte'))

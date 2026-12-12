@@ -120,6 +120,25 @@ The same recipe runs in CI (`.github/workflows/r8s-firmware.yml`, `ubuntu-24.04-
 size are still assumptions, and the image needs a serial log plus display/touch bring-up
 before any status change.
 
+## Image build (shared Exynos 990 path)
+
+`r8s` is registered as a build-only target on the `tools/y2s/build-image.sh` path
+(`manage.IMAGE_BUILD_TARGETS`; not in `IMAGE_TARGETS`, so it is not packageable/flashable
+while unmaintained). It reuses the shared Exynos 990 kernel and userland, its own
+`inputs/r8s/Mu-r8s.img` and stock DTBH, and the first-boot line in
+`devices/exynos990/r8s/r8s.cmdline` (platform drivers only; the r8s-only chips are off).
+
+```sh
+bash ci/build-kernel.sh 4 r8s        # macOS; shared Exynos 990 build -> out/experimental/r8s/mach.r8s
+BOARD=r8s UEFI=inputs/r8s/Mu-r8s.img KERNEL=out/experimental/r8s/mach.r8s \
+    ROOT=userland/root.apfs bash tools/y2s/build-image.sh
+```
+
+`manage.py images --device r8s --development` runs the full orchestration once the Apple
+extraction (`sysimage/*`), `userland/root.apfs` and the local inputs above are present. The
+result is an unqualified development candidate: it has not booted, and the loader's FD base,
+EL2 code slots and splash size still need a serial-log check.
+
 ## Measurement checklist
 
 With the phone on stock Android, a full TWRP backup, and macOS:

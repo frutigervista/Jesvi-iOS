@@ -11,11 +11,22 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[2]
-EXPERIMENTAL_KERNEL_TARGETS = ('y2s', 'z3s')
-# Boards built on the S20+ (y2s) image path: the y2s kernel, Mu-y2s UEFI and stock DTBH,
-# with their own board config, boot line and TWRP ZIP. First-install ZIPs only.
+EXPERIMENTAL_KERNEL_TARGETS = ('y2s', 'z3s', 'r8s')
+# Boards built on the S20+ (y2s) image path: the shared Exynos 990 kernel, with their own
+# board config, boot line and TWRP ZIP. y2s/z3s also share the Mu-y2s UEFI and stock DTBH;
+# r8s has its own r8sPkg UEFI and stock DTBH.
 Y2S_FAMILY = ('y2s', 'z3s')
+BOARD_IMAGE_PATH = Y2S_FAMILY + ('r8s',)
+# Local Mu UEFI + stock DTBH for each board on that path.
+BOARD_IMAGE_INPUTS = {
+    'x1slte': ('inputs/x1slte/Mu-x1slte.img', 'inputs/x1slte/boot-dtb.img'),
+    'y2s': ('inputs/y2s/Mu-y2s.img', 'inputs/y2s/stock-boot-dtbh.img'),
+    'z3s': ('inputs/y2s/Mu-y2s.img', 'inputs/y2s/stock-boot-dtbh.img'),
+    'r8s': ('inputs/r8s/Mu-r8s.img', 'inputs/r8s/stock-boot-dtbh.img'),
+}
+# Flashable/packagable image targets. r8s is build-only while unmaintained.
 IMAGE_TARGETS = ('x1slte',) + Y2S_FAMILY
+IMAGE_BUILD_TARGETS = IMAGE_TARGETS + ('r8s',)
 
 
 def profile(name):
@@ -95,10 +106,10 @@ def touchid_inputs():
                          'copy it in and regenerate the private-inputs lock, or JESVI_TOUCHID=0')
 
 
-def doctor(device, images=False, experimental_kernel=False):
+def doctor(device, images=False, experimental_kernel=False, development_image=False):
     d = profile(device)
     problems = []
-    if d['status'] == 'unmaintained' and not experimental_kernel:
+    if d['status'] == 'unmaintained' and not (experimental_kernel or development_image):
         problems.append('target has no qualified board profile or build adapter')
     if platform.system() != 'Darwin':
         problems.append('the release build adapter currently requires macOS')
@@ -110,9 +121,11 @@ def doctor(device, images=False, experimental_kernel=False):
     if images:
         for p in ('sysimage/rootfs', 'sysimage/cryptex', 'sysimage/cryptex-app',
                   'sysimage/system.manifest', 'sysimage/20F66__iPhone10,3_6/dyld_shared_cache_arm64',
-                  'inputs/x1slte/Mu-x1slte.img', 'inputs/x1slte/boot-dtb.img',
                   'inputs/tools/avbtool.py', 'inputs/tools/testkey_rsa4096.pem',
                   'inputs/toolchain.json', 'inputs/private-inputs.lock.json'):
+            if not (ROOT / p).exists():
+                problems.append(f'missing private/local input: {p}')
+        for p in BOARD_IMAGE_INPUTS.get(device, ()):
             if not (ROOT / p).exists():
                 problems.append(f'missing private/local input: {p}')
         for p in ('ssh', 'apps', 'common/devices/x1slte.local.conf', 'fw-wifi/network'):
@@ -158,7 +171,7 @@ def main():
             p.add_argument('--images', action='store_true')
         elif cmd == 'kernel':
             p.add_argument('--experimental', action='store_true',
-                           help='build a shared Exynos 990 kernel artifact for y2s or z3s bring-up')
+                           help='build a shared Exynos 990 kernel artifact for y2s, z3s or r8s bring-up')
             p.add_argument('--jobs', type=int, default=4)
         elif cmd == 'images':
             p.add_argument('--development', action='store_true',
@@ -209,11 +222,12 @@ def main():
         if not 1 <= a.jobs <= 64:
             raise ValueError('jobs must be 1..64')
         if experimental_kernel and a.device not in EXPERIMENTAL_KERNEL_TARGETS:
-            raise ValueError('--experimental requires --device y2s or z3s')
+            raise ValueError('--experimental requires --device y2s, z3s or r8s')
         if not experimental_kernel and a.device != 'x1slte':
-            raise ValueError('use --experimental for y2s or z3s kernel bring-up')
+            raise ValueError('use --experimental for y2s, z3s or r8s kernel bring-up')
+    development_image = a.command == 'images' and getattr(a, 'development', False)
     problems = doctor(a.device, images=a.command == 'images' or getattr(a, 'images', False),
-                      experimental_kernel=experimental_kernel)
+                      experimental_kernel=experimental_kernel, development_image=development_image)
     if problems:
         for problem in problems:
             print('BLOCKED: ' + problem, file=sys.stderr)
@@ -226,9 +240,9 @@ def main():
             print(f'{a.device}: building a shared kernel for experimental bring-up', flush=True)
         run('bash', 'ci/build-kernel.sh', str(a.jobs), a.device)
     elif a.command == 'images':
-        if a.device not in IMAGE_TARGETS or not a.development:
+        if a.device not in IMAGE_BUILD_TARGETS or not a.development:
             raise ValueError('full images are private development candidates only; pass --development')
-        from private_inputs import verify, Y2S_BOARD_INPUTS
+        from private_inputs import verify
         from images import hfs_kit
         from extraction import verify as verify_extraction
         verify_extraction(ROOT)
@@ -237,17 +251,17 @@ def main():
         userdata = profile(a.device)['partitions']['userdata']
         data = targets.data_bytes(userdata)
         hfs_kit(targets.kit_path(ROOT, data, userdata), data)
-        if a.device in Y2S_FAMILY:
+        if a.device in BOARD_IMAGE_PATH:
             if data != userdata:
                 raise ValueError(f'{a.device} requires IOS_DATA_GB=all for the current loader')
-            if any(not (ROOT / path).is_file() for path in Y2S_BOARD_INPUTS):
-                raise ValueError('missing y2s Mu image or stock DTBH')
+            if any(not (ROOT / path).is_file() for path in BOARD_IMAGE_INPUTS[a.device]):
+                raise ValueError(f'missing {a.device} Mu image or stock DTBH')
         else:
             touchid_inputs()
         env = dict(os.environ, SHARE='1', REST='1', IOS_INPUT_DIR='../sysimage', REQUIRE_SOURCE='1', JESVI_TARGET=a.device)
         env['HACKIOS_IMAGE_CACHE'] = str(Path(env.get('HACKIOS_IMAGE_CACHE', ROOT / '.cache/private-images')).resolve())
         # Build locally, never export xnu-src over the source under review.
-        run('bash', 'ci/build-kernel.sh', '4', 'y2s' if a.device in Y2S_FAMILY else a.device)
+        run('bash', 'ci/build-kernel.sh', '4', 'y2s' if a.device in BOARD_IMAGE_PATH else a.device)
         if a.device == 'x1slte':
             shutil.copyfile(ROOT / 'out/kernel/mach.x1slte', ROOT / 'out/mach.x1slte')
         run('bash', 'ci/build-openh264.sh', env=env)
@@ -258,9 +272,10 @@ def main():
                 raise ValueError(f'image builder produced no {name}')
         run('./build.sh', 'identity', env=env)
         run('python3', 'tools/release/loader_font.py', env=env)
-        if a.device in Y2S_FAMILY:
+        if a.device in BOARD_IMAGE_PATH:
             run('python3', '-I', 'tools/bootlogo/mkbootlogo.py', env=env)
-            run('bash', 'tools/y2s/build-image.sh', env=dict(env, UEFI=Y2S_BOARD_INPUTS[0], BOARD=a.device))
+            run('bash', 'tools/y2s/build-image.sh',
+                env=dict(env, UEFI=BOARD_IMAGE_INPUTS[a.device][0], BOARD=a.device))
             verify()
             return 0
         run('bash', 'x1slte.sh', 'embed', env=env)

@@ -22,10 +22,12 @@ cd "$(dirname "$0")/../.."
 
 die() { echo "build-image.sh: $*" >&2; exit 1; }
 # shellcheck disable=SC1091
-# BOARD: y2s (S20+) or another board on the same image path (z3s, S20 Ultra): it shares the
-# y2s kernel, Mu-y2s UEFI and DTBH, and has its own board config, boot line and outputs.
+# BOARD: y2s (S20+) or another board on the same image path (z3s S20 Ultra, r8s S20 FE).
+# They share the Exynos 990 kernel and this builder, and have their own board config, boot
+# line and outputs. y2s/z3s also share the Mu-y2s UEFI/DTBH; r8s uses its own Mu-r8s UEFI
+# and stock DTBH (pass UEFI= and DTBH_FILE=).
 BOARD=${BOARD:-y2s}
-case $BOARD in y2s|z3s) ;; *) die "BOARD must be y2s or z3s" ;; esac
+case $BOARD in y2s|z3s|r8s) ;; *) die "BOARD must be y2s, z3s or r8s" ;; esac
 . "common/devices/$BOARD.conf"
 
 O=out/$BOARD
