@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "r8s",
-  "name": "Galaxy S20 FE (Exynos; later candidate)",
+  "name": "Galaxy S20 FE (Exynos 990)",
   "platform": "exynos990",
   "status": "unmaintained",
   "maintainers": [],
@@ -9,7 +9,21 @@
   "recovery_products": [],
   "bootloaders": [],
   "installer_validated": false,
-  "partitions": {},
-  "layout": {},
+  "partitions": {
+    "boot": 61865984,
+    "recovery": 69009408,
+    "super": 9437184000,
+    "userdata": 116259794944
+  },
+  "layout": {
+    "system_offset": 0,
+    "system_max_bytes": 6192889856,
+    "log_offset": 16777216,
+    "log_bytes": 8388608,
+    "kernel_offset": 33554432,
+    "kernel_max_bytes": 16777216,
+    "root_offset": 54525952,
+    "super_log_offset": 8937013248
+  },
   "evidence": null
 }

@@ -1,5 +1,119 @@
 # Galaxy S20 FE (r8s)
 
-Status: **unmaintained**, no build has booted on this phone yet. Maintainer: wanted.
+Status: **unmaintained** — no r8s build (UEFI/kernel) has booted on this phone yet, so the
+installer profile stays unfilled. Identity, partitions and chip IDs are now measured on this
+SM-G780F (G780FXXSOFYJ1) in TWRP (2026-12-12). Maintainer: wanted.
+
+This is the **Exynos 990** S20 FE (SM-G780F / SM-G780G, `r8s`). It is **not** the Snapdragon
+SM-G781 (`r8q`): that is a different SoC and cannot use the Exynos 990 base.
 
 Start with [docs/porting/new-device.md](../../../docs/porting/new-device.md).
+
+## What is already mapped
+
+`target.conf` inherits `x1slte` for the shared Exynos 990 kernel/platform and overrides the
+parts where the S20 FE is a different phone. `common/devices/r8s.conf` holds the loader map.
+
+| Area | r8s hardware | Differs from S20 (`x1slte`) |
+|---|---|---|
+| Display | EA8079, 1080x2400 @ 60/120 Hz, command mode + DSC | S20 uses `s6e3hab` 1440x3200 |
+| Touch | Zinitix ZT7650 @0x20 on i2c-5 (hsi2c 108d0000 / hsi2c15); this unit's STM FTS @0x49 probe fails | S20 uses `sec_ts` y79a |
+| Wi-Fi | Qualcomm QCA6390 on PCIe → `ath11k` | S20 uses Broadcom BCM4375 → `WIFI_ATH11K=1` |
+| Bluetooth | QCA6390 (`qcom_qca`, Rome-class fw) | not Broadcom |
+| Flash/torch | Richtek RT8547 | S20 uses `s2mpb02` |
+| Vibrator | MAX77705 integrated haptic (linear, PWM/128) | S20 uses `cs40l25` |
+| Sensor hub + GNSS | Broadcom BCM4775 B1 (stock `ssp,BCM4773`) | S20 uses `bcm_sensorhub_a1` |
+| Charger / gauge | Maxim MAX77705 + S2MPS19 PMIC | shared with S20 |
+| Audio amps | 2x Cirrus CS35L40 | board routing differs |
+| Modem | Samsung S5123 CP, LTE only | S20 has BCM + 5G sibling |
+| Cameras | 12 MP main + 8 MP 3x tele + 12 MP ultrawide + 32 MP front | no XNU camera profile yet |
+| Fingerprint | Goodix GW9558 optical in-display | S20 is ultrasonic |
+
+Sources: mainline `exynos990-r8s.dts` ([pulpoff/linux-r8s](https://github.com/pulpoff/linux-r8s)),
+[LineageOS android_device_samsung_r8s](https://github.com/LineageOS/android_device_samsung_r8s),
+and [bshbsh404/galaxy-s20fe-mainline-linux](https://github.com/bshbsh404/galaxy-s20fe-mainline-linux).
+These are Linux/Android facts; they are not yet proof for the XNU drivers in this tree.
+
+The board drivers for ZT7650, QCA6390/ath11k, MAX77705 haptic, RT8547 and BCM4775 are **not
+ported to XNU here**, so `TARGET_BOOTARGS` keeps them off. The shared Exynos 990 pieces
+(CPU/DVFS, GPU/Mali, display engine, UFS, USB, MAX77705 charger) come from the platform.
+
+## Stock firmware facts (G780FXXSOFYJ1, EVR, Android 13)
+
+Unpacked offline from the stock `…G780FXXSOFYJ1…EVR.zip` and **confirmed on the phone in
+TWRP (2026-12-12)** with `getprop`, `/proc/partitions`, `/dev/block/mapper` and a direct
+read of the `super` LP head (`lpdump` hangs on this TWRP, so the metadata was read with a
+read-only `dd` and its geometry/checksums verified on the host).
+
+- Samsung PIT↔by-name remap (same as S20): live `super` = PIT `METADATA` (`0x232800000`,
+  9,437,184,000 B), `boot` = PIT `BLCMD` (61,865,984 B), `recovery` = PIT `BOOT`
+  (69,009,408 B). The small 1,000 MiB PIT `SUPER` and PIT `RECOVERY` slots are **not** the
+  live partitions.
+- super LP geometry (both slots): `metadata_max_size` 65536, 2 slots, `logical_block_size`
+  4096, first logical sector 2048, `group_basic` max 9,432,989,696. Stash = super − 2 MiB.
+  - **Active slot 0** (what the phone boots; live `/dev/block/mapper` sizes match): `system`
+    4,913,467,392 / `vendor` 1,235,472,384 / `product` 753,115,136 / `odm` 540,672, last
+    logical end `0x19b7d4000`, **block-device alignment 4096**.
+  - **Slot 1 is stale and larger**: `system` ends `0x17116a000`, `odm` ends `0x214a26000`,
+    alignment 1 MiB. The iOS headroom constants (`SUPER_TAIL_START` `0x214b00000`,
+    `system_max_bytes` `0x171200000`) come from this stale map; they are safe headroom but
+    do not describe the live stock map. `android.json` records slot 0.
+- `userdata` is not fixed by the PIT (`SPU` size is 0): measured on this unit as
+  116,259,794,944 B (`/dev/block/sda32`, a 128 GB phone).
+- RAM measured as 6 GB (`ro.boot.ddr_size=6`, MemTotal 5,593,832 kB; `draminfo …6G`), so
+  `EL2_EARLYMEM` `0x97EE00000` applies; an 8 GB unit would need its own top.
+- Boot DTB: the stock tree differs from the pinned generic Exynos 990 DTB only in the order of
+  `dp_default`/`camera_default` in the `exynos-bts` `list-scen` property (all 1915 nodes
+  equal), so the pinned DTB stays valid. Stock hashes: DTB `f0a7cd61…`, DTBH `30c57690…`.
+
+## What is still missing (why status stays unmaintained)
+
+Storage, bootloader and RAM are now measured on this phone. What still blocks support:
+
+- A Mu-Silicium **r8sPkg** UEFI build (none exists in the tree yet) and its real FD base.
+- An iOS image layout (draft in `device.json`/`ROOT_SUPER_LEN`: system window `0x171200000`,
+  loader log at `SUPER_TAIL_START` `0x214b00000`) to confirm once a kernel/system.apfs exists.
+- Per-driver bring-up evidence (serial log with `EXIT=0`) before any status change.
+- XNU drivers for the r8s-specific chips above (ZT7650 touch, QCA6390 Wi-Fi/BT, RT8547 flash,
+  BCM4775 hub, MAX77705 haptic, CS35L40 amps) and the Goodix GW9558 optical fingerprint.
+- Note: this unit reports `ro.boot.verifiedbootstate=orange` and `warranty_bit=1` (Knox
+  already tripped by the earlier Linux port), so the restore/OTA path is non-stock.
+
+## Measurement checklist
+
+With the phone on stock Android, a full TWRP backup, and macOS:
+
+1. **Identity** (Android/TWRP shell):
+   ```sh
+   getprop ro.product.model          # SM-G780F / SM-G780G
+   getprop ro.boot.bootloader        # fill TARGET_ASSERT_BOOTLOADER
+   getprop ro.boot.hardware          # exynos990
+   ```
+2. **Backup first.** Confirm you can restore before writing anything.
+3. **Partitions** (TWRP shell, no writes) — **done 2026-12-12**:
+   ```sh
+   ls -l /dev/block/by-name | sed -n '1,80p'
+   cat /proc/partitions
+   blockdev --getsize64 /dev/block/by-name/super
+   # lpdump hangs on this TWRP; read the LP head instead and parse it on the host:
+   dd if=/dev/block/by-name/super bs=4096 count=64 2>/dev/null > super_head.bin
+   ```
+   Recorded `boot`, `recovery`, `super`, `userdata`; active slot 0 and stale slot 1 LP differ
+   (see above). Sanitize serials.
+4. **RAM**: `cat /proc/meminfo | head`; cross-check the DT reserved-memory top. If 6 GB, the
+   mainline map in `common/devices/r8s.conf` applies; if 8 GB, re-derive `EL2_EARLYMEM`.
+5. **Stock boot DTB** — already compared from the firmware `AP_*.tar.md5`: same nodes as the
+   pinned tree, only a benign `exynos-bts` `list-scen` order differs, so no re-pin is needed.
+6. **Hardware IDs** — **confirmed in TWRP dmesg 2026-12-12**: `ea8079_r8s` panel,
+   `zt_ts_device 5-0020` ZT7650 (i2c-5; FTS `5-0049` probe fails), `cnss-qca6390` Wi-Fi,
+   `leds-rt8547` flash, SSP `ssp,BCM4773` hub, `max77705` + `s2mps19` PMIC/charger/haptic,
+   `cs35l40` amps, `s5123` modem, `fps_gw9558` Goodix fingerprint; cameras at i2c-7
+   (EEPROMs 0x50/0x54/0x55/0x51).
+7. **Fill in the profile:** `target.conf` (bootloader, RAM, confirmed chips) and
+   `android.json` (active slot 0) are done; still open are `device.json` `models`/
+   `bootloaders`/`evidence`, a re-checked `common/devices/r8s.conf` memory top, and any
+   per-unit values (8 GB / 256 GB).
+8. **Build the loader/UEFI for r8s first**, bring up serial logging and display/touch, then
+   storage. Do not attempt a write-enabled install until a preflight ZIP is proven.
+
+Never touch EFS, modem, bootloader or param partitions (`PLATFORM_PROTECTED_PARTITIONS`).

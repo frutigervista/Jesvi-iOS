@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "source": "slot 0 (active) of this phone's super LP metadata, read in TWRP on 2026-12-12 (SM-G780F / G780FXXSOFYJ1); live mapper sizes (system 4913467392, vendor 1235472384, product 753115136, odm 540672) match slot 0. Slot 1 is a stale, larger layout (system ends 0x17116a000, alignment 1048576) and is not what the device boots",
+  "android_stash_offset": 9435086848,
+  "android_super": {
+    "metadata_max_size": 65536,
+    "metadata_slots": 2,
+    "logical_block_size": 4096,
+    "alignment": 4096,
+    "first_logical_sector": 2048,
+    "groups": [{"name": "group_basic", "max_size": 9432989696}]
+  }
+}
