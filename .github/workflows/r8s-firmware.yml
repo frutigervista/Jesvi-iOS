@@ -2,6 +2,16 @@ name: S20 FE UEFI loader
 on:
   workflow_dispatch:
   workflow_call:
+  # workflow_dispatch only fires from the default branch, so also build on pushes to the
+  # r8s dev branch when the UEFI overlay, its config or the pinned DTB provisioning changes.
+  push:
+    branches:
+      - r8s/measured-profile
+    paths:
+      - .github/workflows/r8s-firmware.yml
+      - devices/exynos990/y2s/legacy/uefi-y2s/**
+      - devices/exynos990/platform.conf
+      - tools/devices/fetch-boot-dtb.sh
 permissions:
   contents: read
 jobs:
