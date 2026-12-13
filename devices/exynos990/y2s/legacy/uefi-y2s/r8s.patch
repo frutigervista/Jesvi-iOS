@@ -410,10 +410,10 @@ index eb2ce42..c1001cc 100644
  
      //
 diff --git a/Platforms/Samsung/r8sPkg/Include/APRIORI.inc b/Platforms/Samsung/r8sPkg/Include/APRIORI.inc
-index 49aed0f..a2f1318 100644
+index 49aed0f..bcb0bd8 100644
 --- a/Platforms/Samsung/r8sPkg/Include/APRIORI.inc
 +++ b/Platforms/Samsung/r8sPkg/Include/APRIORI.inc
-@@ -11,10 +11,6 @@ APRIORI DXE {
+@@ -11,10 +11,17 @@ APRIORI DXE {
  
    INF SamsungPkg/Drivers/ChipInfoDxe/ChipInfoDxe.inf
    INF SamsungPkg/Drivers/GpioDxe/GpioDxe.inf
@@ -421,14 +421,25 @@ index 49aed0f..a2f1318 100644
 -  INF SamsungPkg/Drivers/SpeedyDxe/SpeedyDxe.inf
 -  INF SamsungPkg/Drivers/HsI2cDxe/HsI2cDxe.inf
 -  INF SamsungPkg/Drivers/PmicDxe/PmicDxe.inf
++
++  INF MdeModulePkg/Universal/Disk/DiskIoDxe/DiskIoDxe.inf
++  INF MdeModulePkg/Universal/Disk/PartitionDxe/PartitionDxe.inf
++
++  INF SamsungPkg/Drivers/UfsDxe/UfsDxe.inf
++  INF SamsungPkg/Drivers/MshcDxe/MshcDxe.inf
++
++  INF MdeModulePkg/Universal/Disk/UnicodeCollation/EnglishDxe/EnglishDxe.inf
++  INF FatPkg/EnhancedFatDxe/Fat.inf
++
++  INF SamsungPkg/Drivers/UsbfnDwc3Dxe/UsbfnDwc3Dxe.inf
  
    INF MdeModulePkg/Universal/Variable/RuntimeDxe/VariableRuntimeDxe.inf
    INF MdeModulePkg/Universal/ResetSystemRuntimeDxe/ResetSystemRuntimeDxe.inf
 diff --git a/Platforms/Samsung/r8sPkg/Include/DXE.inc b/Platforms/Samsung/r8sPkg/Include/DXE.inc
-index 05506ef..6e8c4d3 100644
+index 05506ef..d8091aa 100644
 --- a/Platforms/Samsung/r8sPkg/Include/DXE.inc
 +++ b/Platforms/Samsung/r8sPkg/Include/DXE.inc
-@@ -24,10 +24,6 @@
+@@ -24,10 +24,15 @@
  
    INF SamsungPkg/Drivers/ChipInfoDxe/ChipInfoDxe.inf
    INF SamsungPkg/Drivers/GpioDxe/GpioDxe.inf
@@ -436,6 +447,15 @@ index 05506ef..6e8c4d3 100644
 -  INF SamsungPkg/Drivers/SpeedyDxe/SpeedyDxe.inf
 -  INF SamsungPkg/Drivers/HsI2cDxe/HsI2cDxe.inf
 -  INF SamsungPkg/Drivers/PmicDxe/PmicDxe.inf
++
++  INF MdeModulePkg/Universal/Disk/DiskIoDxe/DiskIoDxe.inf
++  INF MdeModulePkg/Universal/Disk/PartitionDxe/PartitionDxe.inf
++
++  INF SamsungPkg/Drivers/UfsDxe/UfsDxe.inf
++  INF SamsungPkg/Drivers/MshcDxe/MshcDxe.inf
++
++  INF MdeModulePkg/Universal/Disk/UnicodeCollation/EnglishDxe/EnglishDxe.inf
++  INF FatPkg/EnhancedFatDxe/Fat.inf
  
  !if $(USE_CUSTOM_DISPLAY_DRIVER) == 0
    INF SiliciumPkg/Drivers/SimpleFbDxe/SimpleFbDxe.inf
