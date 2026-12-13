@@ -298,10 +298,27 @@ StartPayloadLoader ()
   Con (L"[XNU] loader.efi not found in payload\n");
 }
 
+STATIC
+VOID
+FbMarker (
+  IN UINTN  Stage,
+  IN UINT32 Color
+  )
+{
+  volatile UINT32 *Fb = (volatile UINT32 *)(UINTN)(0xF1000000 + (Stage * 0x80000));
+  UINTN            Index;
+
+  for (Index = 0; Index < 0x20000; Index++) {
+    Fb[Index] = Color;
+  }
+}
+
 VOID
 XnuLoaderMain ()
 {
   EFI_TIME Time;
+
+  FbMarker (16, 0x00008000); // XnuLoaderMain entry
 
   Con (L"\n[XNU] XnuLoaderMain entered\n");
 
