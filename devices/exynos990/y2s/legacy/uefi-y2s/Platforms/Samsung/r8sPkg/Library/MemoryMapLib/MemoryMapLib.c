@@ -11,11 +11,12 @@
 //   0x80000000 + 0x3AB00000, 0xC1200000 + 0x1EE00000, 0xE1900000 + 0x1E700000,
 //   and 4 GiB at 0x880000000..0x980000000 (6 GB total).
 //
-// The 6 GB top differs from the 8 GB S20 (x1slte): EL2 early memory sits at
-// 0x97EE00000 + 18 MiB (top of the 4 GiB high window), NOT 0x9FEC00000. Reserving
-// the S20 value here would describe memory that does not exist on a 6 GB r8s.
-// VERIFY on a serial log: the EL2 early-memory base and the s-boot EL2 code slots
-// (0x83C80000 / 0xC1400000) are assumed SoC-fixed; only the RAM top was measured.
+// The 6 GB top differs from the 8 GB S20 (x1slte). The running r8s kernel reports
+// the top reserved region as 0x97E900000..0x97FFFFFFF (23 MiB) in /proc/iomem, so
+// that whole span is the EL2 early-memory carve-out, NOT 0x9FEC00000. Reserving
+// only the top 18 MiB left the low 5 MiB unprotected and overwriting it froze the
+// phone at the Samsung logo. The EL2 code slots (0x83C80000 / 0xC1400000) remain
+// assumed SoC-fixed.
 //
 STATIC
 EFI_MEMORY_REGION_DESCRIPTOR
@@ -37,7 +38,7 @@ gMemoryDescriptor[] = {
   // cont_splash_mem at FB_BASE; 1080x2400x4 is double-buffered to 0x13C6800 in the r8s DT.
   {"Display Reserved",   0xF1000000, 0x013C6800, AddMem, MEM_RES, SYS_MEM_CAP, Reserv, WRITE_THROUGH},
   {"RAM Partition",      0xF23C6800, 0x00001000, AddMem, SYS_MEM, SYS_MEM_CAP, Conv,   WRITE_BACK}, // TEMP: Needed for MMU to Pass.
-  {"EL2 Early Memory",   0x97EE00000, 0x01200000, AddMem, SYS_MEM, SYS_MEM_CAP, Reserv, WRITE_BACK}, // 18 MiB at the 6 GB high-window top
+  {"EL2 Early Memory",   0x97E900000, 0x01700000, AddMem, SYS_MEM, SYS_MEM_CAP, Reserv, WRITE_BACK}, // 23 MiB at the 6 GB high-window top (measured /proc/iomem)
 
   // iRAM Regions
   {"IRAM",               0x02020000, 0x00018000, AddDev, MMAP_IO, UNCACHEABLE, MmIO,   DEVICE},
