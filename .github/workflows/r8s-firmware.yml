@@ -38,9 +38,14 @@ jobs:
           cd "$RUNNER_TEMP/mu"
           git checkout --detach cc64daf0e05b7533995e4fd01e0f5043ec26c137
           git submodule update --init --depth 1
-          # r8sPkg scaffold: UFS/FAT/USB drivers + corrected 23 MiB EL2 carve-out.
-          cp -R "$overlay/Platforms/Samsung/r8sPkg" Platforms/Samsung/
-          cp "$overlay/Resources/Configs/r8s.toml" Resources/Configs/
+          # TEMP A/B: use Mu's native r8sPkg instead of the overlay scaffold to test
+          # whether the scaffold's added DXE drivers / larger memory map cause the logo hang.
+          # cp -R "$overlay/Platforms/Samsung/r8sPkg" Platforms/Samsung/
+          # whether the scaffold's added DXE drivers / larger memory map cause the logo hang.
+          # cp -R "$overlay/Platforms/Samsung/r8sPkg" Platforms/Samsung/
+          # TEMP A/B: use Mu's native r8sPkg instead of the overlay scaffold to test
+          # whether the scaffold's added DXE drivers / larger memory map cause the logo hang.
+          # cp -R "$overlay/Platforms/Samsung/r8sPkg" Platforms/Samsung/
           cp "$RUNNER_TEMP/stock/trees/stock-boot-dtb.img" Resources/DTBs/r8s.dtb
           cp "$overlay/BootManagerLib/XnuLoader."{c,h} Silicon/Silicium/SiliciumPkg/Library/BootManagerLib/
           git apply "$overlay/r8s.patch"
