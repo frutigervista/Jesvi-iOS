@@ -38,7 +38,7 @@ gMemoryDescriptor[] = {
   // cont_splash_mem at FB_BASE; 1080x2400x4 is double-buffered to 0x13C6800 in the r8s DT.
   {"Display Reserved",   0xF1000000, 0x013C6800, AddMem, MEM_RES, SYS_MEM_CAP, Reserv, WRITE_THROUGH},
   {"RAM Partition",      0xF23C6800, 0x00001000, AddMem, SYS_MEM, SYS_MEM_CAP, Conv,   WRITE_BACK}, // TEMP: Needed for MMU to Pass.
-  {"EL2 Early Memory",   0x97E900000, 0x01700000, AddMem, SYS_MEM, SYS_MEM_CAP, Reserv, WRITE_BACK}, // 23 MiB at the 6 GB high-window top (measured /proc/iomem)
+  {"EL2 Early Memory",   0x97EE00000, 0x01200000, AddMem, SYS_MEM, SYS_MEM_CAP, Reserv, WRITE_BACK}, // 23 MiB at the 6 GB high-window top (measured /proc/iomem)
 
   // iRAM Regions
   {"IRAM",               0x02020000, 0x00018000, AddDev, MMAP_IO, UNCACHEABLE, MmIO,   DEVICE},
