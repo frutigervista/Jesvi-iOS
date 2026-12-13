@@ -359,3 +359,53 @@ index d3c1dff..1dd7687 100644
    HotkeyTriggered = NULL;
    Status          = EFI_SUCCESS;
    BootSuccess     = FALSE;
+diff --git a/Mu_Basecore/MdeModulePkg/Core/Dxe/Image/Image.c b/Mu_Basecore/MdeModulePkg/Core/Dxe/Image/Image.c
+index eb2ce42..c1001cc 100644
+--- a/Mu_Basecore/MdeModulePkg/Core/Dxe/Image/Image.c
++++ b/Mu_Basecore/MdeModulePkg/Core/Dxe/Image/Image.c
+@@ -1638,6 +1638,37 @@ CoreLoadImage (
+                                   entry point.
+ 
+ **/
++STATIC
++VOID
++FbMarker (
++  IN UINTN   Stage,
++  IN UINT32  Color
++  )
++{
++  volatile UINT32  *Fb;
++  UINTN            i;
++
++  Fb = (volatile UINT32 *)(UINTN)(0xF1000000 + Stage * 0x80000);
++  for (i = 0; i < 0x20000; i++) {
++    Fb[i] = Color;
++  }
++}
++
++STATIC
++VOID
++FbIndex (
++  IN UINTN  Index
++  )
++{
++  UINTN  Bit;
++
++  for (Bit = 0; Bit < 8; Bit++) {
++    FbMarker (17 + Bit, (Index & ((UINTN)1 << Bit)) ? 0x00FFFFFF : 0x00000000);
++  }
++}
++
++STATIC UINTN  mImageIndex = 0;
++
+ EFI_STATUS
+ EFIAPI
+ CoreStartImage (
+@@ -1742,6 +1773,7 @@ CoreStartImage (
+     // Call the image's entry point
+     //
+     Image->Started = TRUE;
++    FbIndex (mImageIndex++);
+     Image->Status  = Image->EntryPoint (ImageHandle, Image->Info.SystemTable);
+ 
+     //
