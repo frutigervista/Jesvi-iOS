@@ -425,10 +425,10 @@ index 49aed0f..a2f1318 100644
    INF MdeModulePkg/Universal/Variable/RuntimeDxe/VariableRuntimeDxe.inf
    INF MdeModulePkg/Universal/ResetSystemRuntimeDxe/ResetSystemRuntimeDxe.inf
 diff --git a/Platforms/Samsung/r8sPkg/Include/DXE.inc b/Platforms/Samsung/r8sPkg/Include/DXE.inc
-index 05506ef..8d46917 100644
+index 05506ef..1e25068 100644
 --- a/Platforms/Samsung/r8sPkg/Include/DXE.inc
 +++ b/Platforms/Samsung/r8sPkg/Include/DXE.inc
-@@ -24,10 +24,13 @@
+@@ -24,10 +24,6 @@
  
    INF SamsungPkg/Drivers/ChipInfoDxe/ChipInfoDxe.inf
    INF SamsungPkg/Drivers/GpioDxe/GpioDxe.inf
@@ -436,13 +436,15 @@ index 05506ef..8d46917 100644
 -  INF SamsungPkg/Drivers/SpeedyDxe/SpeedyDxe.inf
 -  INF SamsungPkg/Drivers/HsI2cDxe/HsI2cDxe.inf
 -  INF SamsungPkg/Drivers/PmicDxe/PmicDxe.inf
-+
-+  INF MdeModulePkg/Universal/Disk/DiskIoDxe/DiskIoDxe.inf
-+  INF MdeModulePkg/Universal/Disk/PartitionDxe/PartitionDxe.inf
-+
-+  INF SamsungPkg/Drivers/UfsDxe/UfsDxe.inf
-+
-+  INF SamsungPkg/Drivers/UsbfnDwc3Dxe/UsbfnDwc3Dxe.inf
  
  !if $(USE_CUSTOM_DISPLAY_DRIVER) == 0
    INF SiliciumPkg/Drivers/SimpleFbDxe/SimpleFbDxe.inf
+@@ -35,6 +31,8 @@
+   INF SiliciumPkg/Drivers/KeypadDeviceDxe/KeypadDeviceDxe.inf
+   INF SiliciumPkg/Drivers/KeypadDxe/KeypadDxe.inf
+ 
++  INF SamsungPkg/Drivers/UsbfnDwc3Dxe/UsbfnDwc3Dxe.inf
++
+   INF SamsungPkg/Drivers/RngDxe/RngDxe.inf
+ 
+   INF MdeModulePkg/Universal/BdsDxe/BdsDxe.inf
