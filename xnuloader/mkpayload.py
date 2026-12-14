@@ -19,6 +19,10 @@ ap.add_argument('--rdres', default='', help='hex size of a root image already pl
 ap.add_argument('--checkpoint', default='', help='kernel checkpoint to stop at; 999 = loader self test')
 ap.add_argument('--kpart', default='', help='GPT partition holding the kernel (e.g. recovery)')
 ap.add_argument('--koff', default='', help='hex byte offset of the kernel inside --kpart')
+ap.add_argument('--kaddr', default='', help='hex address of a kernel already loaded in memory')
+ap.add_argument('--klen', default='', help='hex length of a kernel already loaded in memory')
+ap.add_argument('--raddr', default='', help='hex address of a ramdisk already loaded in memory')
+ap.add_argument('--rlen', default='', help='hex length of a ramdisk already loaded in memory')
 ap.add_argument('--rpart', default='', help='GPT partition holding the root ramdisk')
 ap.add_argument('--roff', default='', help='hex byte offset of the ramdisk inside --rpart')
 ap.add_argument('--rsize', default='', help='hex size of the ramdisk')
@@ -53,6 +57,14 @@ if args.kpart:
     add('kpart', args.kpart.encode() + b'\0')
 if args.koff:
     add('koff', args.koff.lower().replace('0x', '').encode() + b'\0')
+if args.kaddr:
+    add('kaddr', args.kaddr.lower().replace('0x', '').encode() + b'\0')
+if args.klen:
+    add('klen', args.klen.lower().replace('0x', '').encode() + b'\0')
+if args.raddr:
+    add('raddr', args.raddr.lower().replace('0x', '').encode() + b'\0')
+if args.rlen:
+    add('rlen', args.rlen.lower().replace('0x', '').encode() + b'\0')
 if args.rpart:
     add('rpart', args.rpart.encode() + b'\0')
 if args.roff:

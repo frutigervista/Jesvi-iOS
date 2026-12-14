@@ -2924,6 +2924,8 @@ struct payload_info {
 	int devmode;                    /* payload entry "devmode": the HackiOS menu, countdown and text (development) */
 	char kpart[32];                 /* where the kernel lives on storage, if not in the payload */
 	uint64_t koff;                  /* byte offset of the kernel inside that partition */
+	uint64_t kaddr, klen;           /* kernel already loaded in memory by the boot chain */
+	uint64_t raddr, rlen;           /* ramdisk already loaded in memory by the boot chain */
 	char rpart[32];                 /* same for the root ramdisk (md1) */
 	uint64_t roff, rsize;
 	char rdpart[32];                /* same for the resident root image (md0) */
@@ -2992,6 +2994,14 @@ parse_payload(struct payload_info *pi, int verbose)
 			pi->kpart[k] = 0;
 		} else if (str_eq(e->name, "koff")) {
 			pi->koff = parse_number(text, 16);
+		} else if (str_eq(e->name, "kaddr")) {
+			pi->kaddr = parse_number(text, 16);
+		} else if (str_eq(e->name, "klen")) {
+			pi->klen = parse_number(text, 16);
+		} else if (str_eq(e->name, "raddr")) {
+			pi->raddr = parse_number(text, 16);
+		} else if (str_eq(e->name, "rlen")) {
+			pi->rlen = parse_number(text, 16);
 		} else if (str_eq(e->name, "rpart")) {
 			unsigned k = 0;
 			while (k + 1 < sizeof(pi->rpart) && text[k] != 0) {
@@ -3438,6 +3448,9 @@ run_kernel(int have_checkpoint, uint64_t checkpoint)
 	/* The menu clears its log before each run; repeat boot evidence here. */
 	print("download buffer: %x size %x\n", download_base, (uint64_t)DOWNLOAD_MAX_SIZE);
 	report_cellular_memory();
+	if (pi.kernel == NULL && pi.kaddr != 0) {
+		pi.kernel = (const uint8_t *)(uintptr_t)pi.kaddr;
+	}
 	if (pi.kernel == NULL && pi.kpart[0] != 0) {
 		if (!load_kernel_from_partition(pi.kpart, pi.koff)) {
 			return 0;
@@ -3447,6 +3460,10 @@ run_kernel(int have_checkpoint, uint64_t checkpoint)
 	if (pi.kernel == NULL) {
 		print("no kernel in payload\n");
 		return 0;
+	}
+	if (pi.ramdisk == NULL && pi.raddr != 0) {
+		pi.ramdisk = (const uint8_t *)(uintptr_t)pi.raddr;
+		pi.ramdisk_size = pi.rlen;
 	}
 	if (pi.ramdisk == NULL && pi.rpart[0] != 0) {
 		pi.ramdisk_size = pi.rsize;      /* read straight into rd_pa below */

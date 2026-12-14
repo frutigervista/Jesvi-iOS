@@ -33,7 +33,7 @@ env GIC_V2=1 CELLULAR_RESERVE_CP=1 \
 cp xnuloader/loader.efi out/r8s/loader-r8s-diag.efi
 
 LOADER=out/r8s/loader-r8s-diag.efi
-UEFI=inputs/r8s/Mu-r8s.img
+UEFI=${UEFI:-inputs/r8s/Mu-r8s.img}
 KERNEL=out/experimental/r8s/mach.r8s
 ROOT=userland/root.apfs
 BOOTLINE=devices/exynos990/r8s/r8s.cmdline
@@ -56,7 +56,8 @@ rsize=$(printf '%x' "$(wc -c < "$ROOT")")
 
 # Build XNUP payload with boot partition parameters
 python3 xnuloader/mkpayload.py -o "$PAYLOAD" loader.efi="$LOADER" \
-    --kpart boot --koff 2000000 --rpart boot --roff 3400000 --rsize "$rsize" \
+    --kaddr 11000000 --klen "$(printf '%x' "$(wc -c < "$KERNEL")")" \
+    --raddr "$(printf '%x' "$((0x11000000 + ($(wc -c < "$KERNEL") + 4095) / 4096 * 4096))")" --rlen "$rsize" \
     --cmdline "$cmdline"
 
 # Embed payload into UEFI image
@@ -83,6 +84,12 @@ assert len(e) <= 0x1000000 and len(k) <= 0x1400000
 assert 0x3400000 + len(r) <= part
 assert k[:4] == bytes.fromhex('cffaedfe')
 img = bytearray(part); img[:len(e)] = e
+klen = (len(k) + 4095) // 4096 * 4096
+rs = klen + len(r)
+struct.pack_into('<I', img, 16, rs)
+roff = struct.unpack_from('<I', img, 36)[0] + ((struct.unpack_from('<I', img, 8)[0] + struct.unpack_from('<I', img, 36)[0] - 1) // struct.unpack_from('<I', img, 36)[0] * struct.unpack_from('<I', img, 36)[0])
+img[roff:roff+klen] = k + bytes(klen - len(k))
+img[roff+klen:roff+rs] = r
 img[0x2000000:0x2000000+len(k)] = k
 img[0x3400000:0x3400000+len(r)] = r
 open(out, 'wb').write(img)
@@ -111,7 +118,6 @@ assert end <= 0x2000000
 d[doff:end] = bytes(end - doff)
 d[doff:doff+len(dtbh)] = dtbh
 struct.pack_into('<I', d, 1648, len(dtbh))
-struct.pack_into('<Q', d, 1652, 0x10000000)
 assert doff + align(len(dtbh)) <= 0x1000000
 h = hashlib.sha1()
 for off, n in ((koff, ks), (roff, rs), (soff, ss), (recoff, rec), (doff, len(dtbh))):
@@ -130,7 +136,7 @@ ks, rs, ss = (struct.unpack_from('<I', d, o)[0] for o in (8, 16, 24))
 rec, dsz = struct.unpack_from('<I', d, 1632)[0], struct.unpack_from('<I', d, 1648)[0]
 n = page + align(ks) + align(rs) + align(ss) + align(rec) + align(dsz)
 n = (n + 4095) // 4096 * 4096
-assert n < 0x1000000
+assert n < 0x2000000
 open(sys.argv[2], 'wb').write(d[:n])
 PY
 
@@ -147,7 +153,7 @@ kernel = open(kernel_path, 'rb').read()
 root = open(root_path, 'rb').read()
 assert len(h) == len(full)
 h[0x2000000:0x2000000+len(kernel)] = kernel
-h[0x3400000:0x3400000+len(root)] = root
+h[0x2000000+((len(kernel)+4095)//4096*4096):0x2000000+((len(kernel)+4095)//4096*4096)+len(root)] = root
 assert h[-64:-60] == b'AVBf'
 open(full_path, 'wb').write(h)
 PY
