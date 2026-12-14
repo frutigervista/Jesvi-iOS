@@ -492,6 +492,22 @@ flush_log(void)
 	write_logs(NULL, 0);
 }
 
+static void
+show_loader_log(void)
+{
+	uint32_t n = log_len;
+
+	console_suspect = 0;
+	if (ST->con_out != NULL && ST->con_out->clear_screen != NULL) {
+		ST->con_out->clear_screen(ST->con_out);
+	}
+	print("== XNULOADER LOG ==\n");
+	for (uint32_t i = 0; i < n; i++) {
+		put_char(log_buf[i]);
+	}
+	print("\n== END OF XNULOADER LOG ==\n");
+}
+
 /* ------------------------------------------------------------------------ */
 /* Apple device tree writer                                                 */
 /*                                                                          */
@@ -1273,8 +1289,10 @@ static uint64_t sound_len;
 #define KERNEL_LIVE_MAGIC       0x214556494c554e58ULL
 #define OTHER_CPU_NOT_STARTED   1000    /* run_on_other_cpu(): the firmware said yes but the core never arrived */
 #define OTHER_CPU_HUNG          1001    /* ... the kernel stopped giving signs of life */
+#define OTHER_CPU_NO_SIGN       1002
 #define START_SECONDS           5
 #define SILENCE_SECONDS         50
+#define NO_SIGN_SECONDS         45
 #define NOTE_SECONDS            24      /* how long the kernel's progress is written down as it happens */
 
 static void wdt_pet(void);
@@ -2754,6 +2772,9 @@ run_on_other_cpu(uint64_t mpidr, uint64_t entry, uint64_t boot_args_pa, const st
 				status = OTHER_CPU_HUNG;
 			}
 		}
+		if (status == 0 && seconds_since(started) >= NO_SIGN_SECONDS) {
+			status = OTHER_CPU_NO_SIGN;
+		}
 		if (block_enabled) {
 			block_poll();
 		}
@@ -4156,15 +4177,22 @@ run_kernel(int have_checkpoint, uint64_t checkpoint)
 				set_result("hung", loader_ctx[CTX_LOG_LEN], 0);
 				write_logs((const char *)loader_ctx[CTX_LOG_PA], loader_ctx[CTX_LOG_LEN]);
 				return 1;
+			} else if (status == OTHER_CPU_NO_SIGN) {
+				console_suspect = 0;
+				print("KERNEL DID NOT REPORT BACK within %d seconds: loader log follows\n", (uint64_t)NO_SIGN_SECONDS);
+				set_result("hung", 0, 0);
+				show_loader_log();
+				return 1;
 			} else if (status != 0) {
 				/* the kernel was told it would be on that core (return path, device tree): no second try */
+				console_suspect = 0;
 				if (status == OTHER_CPU_NOT_STARTED) {
 					print("core %x was started but never arrived\n", kernel_mpidr);
 				} else {
 					print("core %x did not start: PSCI error %d\n", kernel_mpidr, (uint64_t)-status);
 				}
 				set_result("no-such-core", (uint64_t)(status < 0 ? -status : status), 0);
-				write_logs(NULL, 0);
+				show_loader_log();
 				return 1;
 			}
 		} else {
