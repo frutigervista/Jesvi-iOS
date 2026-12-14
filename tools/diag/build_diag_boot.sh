@@ -77,7 +77,7 @@ PY
 
 # Build full boot image
 python3 - "$EMBED" "$KERNEL" "$ROOT" "$OUT" "$BOOT_PARTITION_SIZE" <<'PY'
-import sys
+import struct, sys
 embed, kernel, root, out, part = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], int(sys.argv[5])
 e = open(embed, 'rb').read(); k = open(kernel, 'rb').read(); r = open(root, 'rb').read()
 assert len(e) <= 0x1000000 and len(k) <= 0x1400000
@@ -118,7 +118,7 @@ assert end <= 0x2000000
 d[doff:end] = bytes(end - doff)
 d[doff:doff+len(dtbh)] = dtbh
 struct.pack_into('<I', d, 1648, len(dtbh))
-assert doff + align(len(dtbh)) <= 0x1000000
+assert doff + align(len(dtbh)) <= 0x2000000
 h = hashlib.sha1()
 for off, n in ((koff, ks), (roff, rs), (soff, ss), (recoff, rec), (doff, len(dtbh))):
     h.update(bytes(d[off:off+n]))
